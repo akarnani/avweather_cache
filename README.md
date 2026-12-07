@@ -386,8 +386,9 @@ into the chart, and publishes the chart to GitHub Pages
   as patches, even though Dependabot's metadata reports them as major.
   Set the repository variable `DEPENDABOT_AUTOMERGE=false` to disable.
 - **Auto-release** (`auto-release.yml`): after a dependency PR merges, the
-  commits since the last `vX.Y.Z` tag are checked by
-  `.github/scripts/release-check.sh`. Dependabot/Renovate commits and commits
+  commits since the last `vX.Y.Z` tag are checked by the shared
+  [akarnani/release-actions](https://github.com/akarnani/release-actions)
+  auto-release action. Dependabot/Renovate commits and commits
   with an `Auto-Release: patch` trailer count as dependency updates;
   CI/docs-only commits (only `.github/` or `*.md`) and merge commits are neutral.
   - If there is a dependency update and nothing else, the next patch version is
@@ -398,7 +399,7 @@ into the chart, and publishes the chart to GitHub Pages
     after the next release.
   - Run it by hand (with an optional dry run) from the Actions tab.
   - This flow is shared with akarnani's other hobby repos; see
-    [`.github/RELEASING.md`](.github/RELEASING.md).
+    [`.github/RELEASING.md`](.github/RELEASING.md) and the release-actions README.
 - **Failure alerts**: if the auto-release run fails, or CI on a release tag
   fails to publish the image or chart, an issue labelled `release-failed` is
   opened (or commented on) and assigned to the repo owner. It closes itself

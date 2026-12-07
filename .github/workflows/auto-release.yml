@@ -1,16 +1,9 @@
 name: Auto Release
 
-# Cuts a patch release automatically when every commit since the last vX.Y.Z
-# tag is a dependency update (Dependabot/Renovate, or a commit with an
-# "Auto-Release: patch" trailer, which the weekly patching PRs carry), a
-# CI/docs-only change, or a merge commit. If anything else has landed since
-# the last release, it opens (or refreshes, with a comment) a
-# "release-needed" issue assigned to the repo owner; run the Release workflow
-# to release by hand. If this workflow itself fails, it opens a
-# "release-failed" issue instead.
-#
-# Shared across akarnani's hobby repos: keep this file identical in each.
-# Per-repo settings live in .github/release.env. See .github/RELEASING.md.
+# Releases the next patch version when a dependency update merges and nothing
+# else is waiting to be released; otherwise opens a release-needed issue.
+# Logic and rules: https://github.com/akarnani/release-actions
+# Repo settings: .github/release.env
 #
 # Triggers:
 #   - push to main: a dependency PR merged by a human (or by RELEASE_BOT_TOKEN)
@@ -41,87 +34,10 @@ jobs:
   release:
     name: Evaluate and release
     runs-on: ubuntu-latest
-    env:
-      # Optional PAT / app token. When set, the tag push triggers CI on its
-      # own; otherwise the publish workflows are dispatched on the new tag.
-      HAS_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' }}
-      GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-      DRY_RUN: ${{ inputs.dry_run == true }}
-      ASSIGNEE: ${{ github.repository_owner }}
-
     steps:
-      - name: Set up paths
-        run: echo "COMMITS_FILE=${RUNNER_TEMP}/commits.md" >> "$GITHUB_ENV"
-
-      - name: Checkout main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: akarnani/release-actions/auto-release@69d3c11dc8a851413072e52348d1b921e5a04b0b  # main
         with:
-          ref: main
-          fetch-depth: 0
-          fetch-tags: true
           token: ${{ secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-
-      - name: Classify commits since last release
-        id: check
-        env:
-          PUSH_BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
-        run: .github/scripts/release-check.sh
-
-      - name: Close stale release-needed issue
-        if: steps.check.outputs.status == 'none' || steps.check.outputs.status == 'patch-only'
-        run: |
-          # Only reachable if a manual release reset the baseline.
-          .github/scripts/release-issue.sh close release-needed \
-            "Resolved: no unreleased non-dependency changes remain since ${{ steps.check.outputs.last_tag }}."
-
-      - name: Cut patch release
-        id: cut
-        if: steps.check.outputs.status == 'patch-only'
-        env:
-          VERSION: ${{ steps.check.outputs.next_version }}
-          LAST_TAG: ${{ steps.check.outputs.last_tag }}
-          RELEASE_KIND: automated patch release
-        run: .github/scripts/cut-release.sh
-
-      - name: Close release-failed issue
-        if: steps.cut.outcome == 'success'
-        run: |
-          .github/scripts/release-issue.sh close release-failed \
-            "Resolved: v${{ steps.check.outputs.next_version }} was released by [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
-
-      - name: Request manual release
-        if: steps.check.outputs.status == 'needs-manual'
-        env:
-          LAST_TAG: ${{ steps.check.outputs.last_tag }}
-          VERSION: ${{ steps.check.outputs.next_version }}
-        run: |
-          set -euo pipefail
-          release_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml"
-          {
-            echo "Dependency updates have merged to \`main\`, but there are also other changes since **${LAST_TAG:-the last release}**, so they were **not** released automatically."
-            echo
-            echo "To release, run the [Release workflow](${release_url}) (**Run workflow**, pick the bump level). This issue closes itself after the next release."
-            echo
-            echo "### Commits since ${LAST_TAG:-the beginning}"
-            echo
-            cat "$COMMITS_FILE"
-            echo
-            echo "_Last checked by [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})._"
-          } > "$RUNNER_TEMP/issue.md"
-          cat "$RUNNER_TEMP/issue.md" >> "$GITHUB_STEP_SUMMARY"
-          .github/scripts/release-issue.sh open release-needed \
-            "Manual release needed: dependency updates waiting since ${LAST_TAG:-last release}" "$RUNNER_TEMP/issue.md"
-
-      - name: Report failure
-        if: failure() && inputs.dry_run != true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          {
-            echo "The automated release check failed in [run ${GITHUB_RUN_ID}](${run_url}) (triggered by \`${{ github.event_name }}\` on \`${GITHUB_SHA:0:7}\`), so any pending dependency updates were **not** released."
-            echo
-            echo "Check the run log, then release by hand with the [Release workflow](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml) or re-run this one. This issue closes itself after the next successful release."
-          } > "$RUNNER_TEMP/failed.md"
-          .github/scripts/release-issue.sh open release-failed "Automated release failed" "$RUNNER_TEMP/failed.md"
+          has-bot-token: ${{ secrets.RELEASE_BOT_TOKEN != '' }}
+          push-before: ${{ github.event_name == 'push' && github.event.before || '' }}
+          dry-run: ${{ inputs.dry_run == true }}

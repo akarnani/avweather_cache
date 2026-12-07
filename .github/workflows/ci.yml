@@ -181,11 +181,11 @@ jobs:
           done
 
       - name: Close release-failed issue
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          .github/scripts/release-issue.sh close release-failed \
-            "Resolved: ${GITHUB_REF_NAME} published by [run ${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+        uses: akarnani/release-actions/issue@69d3c11dc8a851413072e52348d1b921e5a04b0b  # main
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          command: close
+          body: "Resolved: ${{ github.ref_name }} published by [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
 
   release-failed:
     name: Report failed release
@@ -198,22 +198,16 @@ jobs:
       issues: write
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
       - name: Open release-failed issue
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ASSIGNEE: ${{ github.repository_owner }}
-        run: |
-          set -euo pipefail
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          {
-            echo "CI for release tag \`${GITHUB_REF_NAME}\` failed in [run ${GITHUB_RUN_ID}](${run_url}), so the image and/or Helm chart for ${GITHUB_REF_NAME} may not be published."
-            echo
-            echo "Check the run log and re-run the failed jobs, or fix and release a new version with the [Release workflow](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml). This issue closes itself after the next successful release."
-          } > "$RUNNER_TEMP/failed.md"
-          .github/scripts/release-issue.sh open release-failed "Release ${GITHUB_REF_NAME} failed to publish" "$RUNNER_TEMP/failed.md"
+        uses: akarnani/release-actions/issue@69d3c11dc8a851413072e52348d1b921e5a04b0b  # main
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          command: open
+          title: Release ${{ github.ref_name }} failed to publish
+          body: |
+            CI for release tag `${{ github.ref_name }}` failed in [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), so the image and/or Helm chart for ${{ github.ref_name }} may not be published.
+
+            Check the run log and re-run the failed jobs, or fix and release a new version with the [Release workflow](${{ github.server_url }}/${{ github.repository }}/actions/workflows/release.yml). This issue closes itself after the next successful release.
 
   helm-oci-main:
     name: Push Helm Chart to GHCR OCI (main)
