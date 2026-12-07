@@ -1,8 +1,10 @@
 name: Release
 
-# Cut a release by hand from the Actions tab (Run workflow): bumps the chart's
-# version/appVersion on main, tags vX.Y.Z, and publishes the image and Helm
-# chart through ci.yml. Closes any open release-needed / release-failed issue.
+# Cut a release by hand from the Actions tab (Run workflow): bumps the Helm
+# chart version on main, tags vX.Y.Z and starts the publish workflow(s) named
+# in .github/release.env. Closes any open release-needed / release-failed issue.
+#
+# Shared across akarnani's hobby repos: keep this file identical in each.
 
 on:
   workflow_dispatch:

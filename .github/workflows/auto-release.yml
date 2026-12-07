@@ -1,15 +1,20 @@
 name: Auto Release
 
-# Cuts a patch release (image + Helm chart) automatically when every commit
-# since the last vX.Y.Z tag is a Dependabot patch (merge commits don't count
-# either way). If anything else has landed since the last release, it opens
-# (or refreshes, with a comment) a "release-needed" issue assigned to the repo
-# owner; run the Release workflow to release by hand. If this workflow itself
-# fails, it opens a "release-failed" issue instead.
+# Cuts a patch release automatically when every commit since the last vX.Y.Z
+# tag is a dependency update (Dependabot/Renovate, or a commit with an
+# "Auto-Release: patch" trailer, which the weekly patching PRs carry), a
+# CI/docs-only change, or a merge commit. If anything else has landed since
+# the last release, it opens (or refreshes, with a comment) a
+# "release-needed" issue assigned to the repo owner; run the Release workflow
+# to release by hand. If this workflow itself fails, it opens a
+# "release-failed" issue instead.
+#
+# Shared across akarnani's hobby repos: keep this file identical in each.
+# Per-repo settings live in .github/release.env. See .github/RELEASING.md.
 #
 # Triggers:
-#   - push to main: a Dependabot PR merged by a human (or by RELEASE_BOT_TOKEN)
-#   - workflow_dispatch: sent by the CI auto-merge job after it merges a
+#   - push to main: a dependency PR merged by a human (or by RELEASE_BOT_TOKEN)
+#   - workflow_dispatch: sent by a CI auto-merge job after it merges a
 #     Dependabot PR with GITHUB_TOKEN (those merges don't fire push events),
 #     or run by hand.
 
@@ -38,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Optional PAT / app token. When set, the tag push triggers CI on its
-      # own; otherwise CI is dispatched explicitly on the new tag.
+      # own; otherwise the publish workflows are dispatched on the new tag.
       HAS_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' }}
       GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
       DRY_RUN: ${{ inputs.dry_run == true }}
@@ -67,7 +72,7 @@ jobs:
         run: |
           # Only reachable if a manual release reset the baseline.
           .github/scripts/release-issue.sh close release-needed \
-            "Resolved: no unreleased non-patch changes remain since ${{ steps.check.outputs.last_tag }}."
+            "Resolved: no unreleased non-dependency changes remain since ${{ steps.check.outputs.last_tag }}."
 
       - name: Cut patch release
         id: cut
@@ -93,7 +98,7 @@ jobs:
           set -euo pipefail
           release_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml"
           {
-            echo "Dependency patches have merged to \`main\`, but there are also non-patch changes since **${LAST_TAG:-the last release}**, so they were **not** released automatically."
+            echo "Dependency updates have merged to \`main\`, but there are also other changes since **${LAST_TAG:-the last release}**, so they were **not** released automatically."
             echo
             echo "To release, run the [Release workflow](${release_url}) (**Run workflow**, pick the bump level). This issue closes itself after the next release."
             echo
@@ -105,7 +110,7 @@ jobs:
           } > "$RUNNER_TEMP/issue.md"
           cat "$RUNNER_TEMP/issue.md" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/release-issue.sh open release-needed \
-            "Manual release needed: patches waiting since ${LAST_TAG:-last release}" "$RUNNER_TEMP/issue.md"
+            "Manual release needed: dependency updates waiting since ${LAST_TAG:-last release}" "$RUNNER_TEMP/issue.md"
 
       - name: Report failure
         if: failure() && inputs.dry_run != true
@@ -115,7 +120,7 @@ jobs:
           set -euo pipefail
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           {
-            echo "The automated release check failed in [run ${GITHUB_RUN_ID}](${run_url}) (triggered by \`${{ github.event_name }}\` on \`${GITHUB_SHA:0:7}\`), so any pending patches were **not** released."
+            echo "The automated release check failed in [run ${GITHUB_RUN_ID}](${run_url}) (triggered by \`${{ github.event_name }}\` on \`${GITHUB_SHA:0:7}\`), so any pending dependency updates were **not** released."
             echo
             echo "Check the run log, then release by hand with the [Release workflow](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml) or re-run this one. This issue closes itself after the next successful release."
           } > "$RUNNER_TEMP/failed.md"
