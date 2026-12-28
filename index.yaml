@@ -2,6 +2,26 @@ apiVersion: v1
 entries:
   avweather-cache:
   - apiVersion: v2
+    appVersion: 0.0.18
+    created: "2026-12-28T23:49:47.115036398Z"
+    description: Aviation Weather Cache Service - Caches METAR data from aviationweather.gov
+    digest: 50864358db50c2563dc3878fbb3288c2f5824d6d81aee8193343c94c86cf0362
+    home: https://github.com/akarnani/avweather_cache
+    keywords:
+    - aviation
+    - weather
+    - metar
+    - cache
+    maintainers:
+    - name: Andrew
+    name: avweather-cache
+    sources:
+    - https://github.com/akarnani/avweather_cache
+    type: application
+    urls:
+    - https://github.com/akarnani/avweather_cache/releases/download/avweather-cache-0.0.18/avweather-cache-0.0.18.tgz
+    version: 0.0.18
+  - apiVersion: v2
     appVersion: 0.0.17
     created: "2026-12-21T23:49:19.926168509Z"
     description: Aviation Weather Cache Service - Caches METAR data from aviationweather.gov
@@ -281,4 +301,4 @@ entries:
     urls:
     - https://github.com/akarnani/avweather_cache/releases/download/avweather-cache-0.0.2/avweather-cache-0.0.2.tgz
     version: 0.0.2
-generated: "2026-12-21T23:49:19.9262099Z"
+generated: "2026-12-28T23:49:47.115136766Z"
